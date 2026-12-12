@@ -107,4 +107,4 @@ and counted in the summary (`redaction_errors_copied_raw=`). Writes are atomic a
 
 MIT — see [LICENSE](LICENSE).
 
-Copyright (c) 2026 ExtremelyLewdSaints with assistance from Grok (xAI).
+Copyright (c) 2026 ExtremelyLewdSaints with assistance from Grok (SpaceXSI).
