@@ -5,7 +5,7 @@ Layout (always visible at bottom):
   - vault counts + last-run summary
   - log
   - footer buttons
-Buttons sit above in a scrollable strip so they never hide the log.
+Main actions are square buttons in a wrapping grid above the log.
 
 Visual tone: cosmic / lewd night ops (aligned with Nasty Command Pit / Session Pit).
 """
@@ -121,22 +121,22 @@ def render_title_glow(text: str) -> tk.PhotoImage:
     return tk.PhotoImage(data=base64.b64encode(buf.getvalue()).decode("ascii"))
 
 
+# ★ marks a full auto-fetch. Labels name the action only.
 ACTIONS = [
-    # Full X = pull X→local + push local deletes→X unbookmark (bidirectional)
-    ("★ Full X Bookmarks Sync (X↔local)", ["x_sync_bookmarks.py"], "#e91e8c"),
-    ("X: Unbookmark suppressed only (local→X)", ["x_sync_bookmarks.py", "--unbookmark-only"], "#9b1b5a"),
-    ("★ Chat: Lilith grok.com + local sessions", ["chat_sync_sessions.py"], "#7b4dff"),
-    ("★ Grok Project Files (attachments)", ["grok_project_files_sync.py"], "#a78bfa"),
-    ("★ GitHub: Repos + Stars", ["github_sync.py"], "#5c3d7a"),
-    ("GitHub: Repos only", ["github_sync.py", "--repos"], "#4a3060"),
-    ("GitHub: Stars only", ["github_sync.py", "--stars"], "#6a4588"),
-    ("All (X + Chat + Files + GitHub)", ["hub_auto_sync.py"], "#ff2d95"),
-    ("X _drop only", ["x_bookmark.py", "--process-drop"], "#6b3fa0"),
-    ("Chat _drop only", ["chat_save.py", "--process-drop"], "#8b5cf6"),
-    ("Both _drop (X + Chat)", ["hub_process_all.py"], "#c42d7a"),
-    # Simple overview Canvas (no AI) — Lilith/Projects folder map
-    ("Canvas: All Lilith Sessions Overview", ["export_all_sessions_canvas.py", "--lilith"], "#9d4edd"),
+    ("★ Full X\nBookmarks\nSync", ["x_sync_bookmarks.py"], "#e91e8c"),
+    ("Unbookmark", ["x_sync_bookmarks.py", "--unbookmark-only"], "#9b1b5a"),
+    ("★ Chat\nSessions", ["chat_sync_sessions.py"], "#7b4dff"),
+    ("★ Project\nFiles", ["grok_project_files_sync.py"], "#a78bfa"),
+    ("★ GitHub\nRepos + Stars", ["github_sync.py"], "#5c3d7a"),
+    ("GitHub\nRepos", ["github_sync.py", "--repos"], "#4a3060"),
+    ("GitHub\nStars", ["github_sync.py", "--stars"], "#6a4588"),
+    ("★ Sync All", ["hub_auto_sync.py"], "#ff2d95"),
+    ("X Drop", ["x_bookmark.py", "--process-drop"], "#6b3fa0"),
+    ("Chat Drop", ["chat_save.py", "--process-drop"], "#8b5cf6"),
+    ("X + Chat\nDrop", ["hub_process_all.py"], "#c42d7a"),
+    ("Sessions\nOverview", ["export_all_sessions_canvas.py", "--lilith"], "#9d4edd"),
 ]
+ACTION_CELL = 136
 
 SUMMARY_RE = re.compile(
     r"SUMMARY kind=(?P<kind>\w+)\s+added=(?P<added>\d+)\s+skipped=(?P<skipped>\d+)"
@@ -305,11 +305,10 @@ class Launcher(tk.Tk):
             bg=C["bg"],
         ).pack(pady=(0, 8))
 
-        # Scrollable button strip (fixed height so log stays visible)
-        btn_h = min(320, 36 * len(ACTIONS) + 20)
+        # Square action grid. Wider window = more columns; narrower = more rows.
         btn_canvas = tk.Canvas(
             top,
-            height=btn_h,
+            height=ACTION_CELL * 2 + 28,
             bg=C["bg"],
             highlightthickness=0,
             borderwidth=0,
@@ -321,37 +320,65 @@ class Launcher(tk.Tk):
         )
         style_vertical_scrollbar(btn_scroll)
         btn_inner = tk.Frame(btn_canvas, bg=C["bg"])
-        btn_inner.bind(
-            "<Configure>",
-            lambda e: btn_canvas.configure(scrollregion=btn_canvas.bbox("all")),
-        )
         btn_win = btn_canvas.create_window((0, 0), window=btn_inner, anchor="nw")
         btn_canvas.configure(yscrollcommand=btn_scroll.set)
 
-        def _on_canvas_configure(event: tk.Event) -> None:
-            btn_canvas.itemconfigure(btn_win, width=event.width)
-
-        btn_canvas.bind("<Configure>", _on_canvas_configure)
-
-        btn_scroll.pack(side="right", fill="y", padx=(0, 12))
-        btn_canvas.pack(side="left", fill="x", expand=True, padx=(12, 0))
-
+        self._action_buttons: list[tk.Frame] = []
+        self._btn_cols = 0
         for label, args, color in ACTIONS:
-            b = tk.Button(
+            holder = tk.Frame(
                 btn_inner,
+                width=ACTION_CELL,
+                height=ACTION_CELL,
+                bg=color,
+                highlightthickness=0,
+            )
+            holder.pack_propagate(False)
+            tk.Button(
+                holder,
                 text=label,
-                font=("Sans", 10),
+                font=("Sans", 10, "bold"),
                 fg=C["text"],
                 bg=color,
                 activebackground=C["accent"],
                 activeforeground=C["text"],
                 relief="flat",
-                padx=6,
-                pady=5,
+                wraplength=ACTION_CELL - 22,
+                justify="center",
                 cursor="hand2",
                 command=lambda a=args, l=label: self.run_action(l, a),
-            )
-            b.pack(fill="x", pady=2, padx=4)
+            ).pack(fill="both", expand=True)
+            self._action_buttons.append(holder)
+
+        def _relayout(width: int) -> None:
+            gap = 8
+            cols = max(1, width // (ACTION_CELL + gap))
+            if cols == self._btn_cols:
+                btn_canvas.configure(scrollregion=btn_canvas.bbox("all"))
+                return
+            self._btn_cols = cols
+            for index, holder in enumerate(self._action_buttons):
+                holder.grid(
+                    row=index // cols,
+                    column=index % cols,
+                    padx=gap // 2,
+                    pady=gap // 2,
+                )
+            btn_inner.update_idletasks()
+            btn_canvas.configure(scrollregion=btn_canvas.bbox("all"))
+
+        def _on_canvas_configure(event: tk.Event) -> None:
+            btn_canvas.itemconfigure(btn_win, width=event.width)
+            _relayout(event.width)
+
+        btn_canvas.bind("<Configure>", _on_canvas_configure)
+        btn_inner.bind(
+            "<Configure>",
+            lambda _e: btn_canvas.configure(scrollregion=btn_canvas.bbox("all")),
+        )
+
+        btn_scroll.pack(side="right", fill="y", padx=(0, 12))
+        btn_canvas.pack(side="left", fill="x", expand=True, padx=(12, 0))
 
         def _wheel(event: tk.Event) -> None:
             # Linux: Button-4/5; Windows/mac: delta
