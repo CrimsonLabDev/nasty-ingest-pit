@@ -9,6 +9,10 @@ On-demand launcher for a local Obsidian vault: X bookmarks, Grok session notes, 
 
 ![Nasty Ingest Pit](screenshots/nasty-ingest-pit-001.png)
 
+On Windows 11:
+
+![Nasty Ingest Pit on Windows](screenshots/nasty-ingest-pit-windows.png)
+
 ---
 
 ## Features
