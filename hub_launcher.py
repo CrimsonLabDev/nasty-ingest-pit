@@ -153,24 +153,67 @@ def _cosmos(width: int, height: int):
     return Image.alpha_composite(base, glow).convert("RGB")
 
 
+def _brand_mark():
+    """Rounded tile plus the pit mark, with the same pink aura as the other pits."""
+    from PIL import Image, ImageDraw, ImageFilter
+
+    tile = 36
+    pad = 26
+    canvas = tile + pad * 2
+    img = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
+    aura = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(aura)
+    c = canvas // 2
+    draw.ellipse((c - 32, c - 32, c + 32, c + 32), fill=(255, 45, 149, 78))
+    draw.ellipse((c - 18, c - 18, c + 18, c + 18), fill=(255, 150, 205, 130))
+    img = Image.alpha_composite(img, aura.filter(ImageFilter.GaussianBlur(7)))
+
+    plate = Image.new("RGBA", (tile, tile), (0, 0, 0, 0))
+    plate_draw = ImageDraw.Draw(plate)
+    plate_draw.rounded_rectangle((0, 0, tile - 1, tile - 1), radius=9, fill=(12, 6, 18, 255))
+    plate_draw.rounded_rectangle((1, 1, tile - 2, tile - 2), radius=8, outline=(74, 32, 88, 255))
+    if ICON_PATH.is_file():
+        mark = Image.open(ICON_PATH).convert("RGBA").resize((28, 28), Image.Resampling.LANCZOS)
+        plate.paste(mark, ((tile - 28) // 2, (tile - 28) // 2), mark)
+    img.paste(plate, (pad, pad), plate)
+    return img
+
+
 def build_header(width: int):
-    """Header bitmap on the ErosVault void. Title sits on the nebula."""
+    """Header bitmap. Pit icon sits immediately left of the glowing title."""
     from PIL import Image, ImageDraw
 
     glow = _title_rgba(APP_NAME)
+    mark = _brand_mark()
+    pad = 42
+    tile = 36
+    gap = 10
+    text_w = glow.width - pad * 2
+    text_h = glow.height - pad * 2
+    aura = (mark.width - tile) // 2
     sub_font = _font(12, bold=False)
     probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
     sub_box = probe.textbbox((0, 0), SUBTITLE, font=sub_font)
     sub_h = sub_box[3] - sub_box[1]
-    width = max(width, glow.width, 320)
-    height = 8 + glow.height + 4 + sub_h + 12
+    top = 4
+    width = max(width, 320)
+    band_h = max(glow.height, mark.height)
+    height = top + band_h + 2 + sub_h + 12
     base = _cosmos(width, height).convert("RGBA")
-    base.paste(glow, ((width - glow.width) // 2, 8), glow)
+    group_w = tile + gap + text_w
+    group_left = max(aura + 4, (width - group_w) // 2)
+    letters_left = group_left + tile + gap
+    glow_x = letters_left - pad
+    glow_y = top + (band_h - glow.height) // 2
+    letter_cy = glow_y + pad + text_h / 2
+    mark_y = int(letter_cy - mark.height / 2)
+    base.paste(glow, (glow_x, glow_y), glow)
+    base.paste(mark, (group_left - aura, mark_y), mark)
     draw = ImageDraw.Draw(base)
     sub_w = sub_box[2] - sub_box[0]
     sub_x = max(8, (width - sub_w) // 2)
-    sub_y = 8 + glow.height + 4 - sub_box[1]
-    draw.text((sub_x, sub_y), SUBTITLE, font=sub_font, fill=(196, 160, 255, 255))
+    sub_y = top + band_h + 2 - sub_box[1]
+    draw.text((sub_x, sub_y), SUBTITLE, font=sub_font, fill=(196, 181, 212, 255))
     draw.line((0, height - 1, width, height - 1), fill=(0x28, 0x1B, 0x3A, 255))
     return base.convert("RGB")
 
@@ -240,8 +283,8 @@ class Launcher(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
         self.title(APP_NAME)
-        self.geometry("1000x800")
-        self.minsize(880, 680)
+        self.geometry("760x800")
+        self.minsize(640, 680)
         self.configure(bg=C["bg"])
         self._busy = False
         self._icon_img = None
