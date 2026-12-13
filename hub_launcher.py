@@ -32,34 +32,34 @@ PYTHON = sys.executable
 APP_NAME = "Nasty Ingest Pit"
 ICON_PATH = HERE / "icons" / "nasty-ingest-pit.png"
 
-# Log stays on the near-black. Header and the action grid use the LewdMind
-# header plum (top #330e2d fading to #230a25). Pink is the title rose, darkened.
+# ErosVault void. Log well stays #08030e. Buttons and the scrollbar are the
+# same violet family as the void, a step lighter so they stay readable.
 C = {
-    "bg": "#0d0514",
+    "bg": "#07040f",
     "bg_deep": "#08030e",
-    "bg_panel": "#12081c",
-    "bg_hover": "#1f0f2e",
-    "bg_active": "#2a143c",
-    "border": "#3a1848",
-    "text": "#f5e8f2",
-    "text_muted": "#a88aaa",
-    "accent": "#b4486c",
-    "accent_hot": "#a33d62",
-    "sub": "#c4a0ff",
-    "success": "#5dffb0",
-    "warn": "#ffb3d9",
-    "scroll_thumb": "#a33d62",
-    "scroll_thumb_hot": "#b4486c",
-    "scroll_track": "#3a1848",
-    "plum": "#230a25",
+    "bg_panel": "#120a1f",
+    "bg_hover": "#1a1030",
+    "bg_active": "#24143d",
+    "border": "#2a1848",
+    "text": "#f3e8ff",
+    "text_muted": "#c4b5d4",
+    "accent": "#7c3aed",
+    "accent_hot": "#6d28d9",
+    "sub": "#c4b5d4",
+    "success": "#34d399",
+    "warn": "#f472b6",
+    "btn": "#6d28d9",
+    "scroll_thumb": "#7c3aed",
+    "scroll_thumb_hot": "#8b5cf6",
+    "scroll_track": "#161024",
+    "plum": "#07040f",
 }
-PLUM_TOP = (0x33, 0x0E, 0x2D)
-PLUM_FIELD = (0x23, 0x0A, 0x25)
+VOID = (7, 4, 15)
 SUBTITLE = "X / Chat / GitHub  ·  cosmic vault pit  ·  ★ = auto-fetch  ·  no always-on watch"
 
 
 def style_vertical_scrollbar(sb: tk.Scrollbar) -> None:
-    """Dark rose thumb on a visible track. Hover only lifts it a step."""
+    """Violet thumb, a step lighter than the void. Hover lifts it once more."""
     sb.configure(
         bg=C["scroll_thumb"],
         activebackground=C["scroll_thumb_hot"],
@@ -127,21 +127,33 @@ def _title_rgba(text: str):
     return Image.alpha_composite(canvas, letters)
 
 
-def _plum_gradient(width: int, height: int):
-    """LewdMind header wash: #330e2d down to the button field #230a25."""
-    from PIL import Image
+def _cosmos(width: int, height: int):
+    """ErosVault page: #07040f with a soft violet/pink wash that dies downward."""
+    from PIL import Image, ImageDraw, ImageFilter
 
-    column = Image.new("RGB", (1, height))
-    px = column.load()
-    span = max(height - 1, 1)
+    base = Image.new("RGBA", (width, height), (*VOID, 255))
+    glow = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(glow)
+    draw.ellipse(
+        (-int(width * 0.2), -int(height * 1.2), int(width * 0.55), int(height * 1.4)),
+        fill=(168, 85, 247, 48),
+    )
+    draw.ellipse(
+        (int(width * 0.5), -int(height * 1.0), int(width * 1.25), int(height * 0.85)),
+        fill=(236, 72, 153, 32),
+    )
+    glow = glow.filter(ImageFilter.GaussianBlur(max(28, width // 18)))
+    fade = Image.new("L", (1, height))
+    fp = fade.load()
     for y in range(height):
-        t = y / span
-        px[0, y] = tuple(int(PLUM_TOP[i] + (PLUM_FIELD[i] - PLUM_TOP[i]) * t) for i in range(3))
-    return column.resize((width, height))
+        t = max(0.0, 1 - y / (height * 0.9))
+        fp[0, y] = int(255 * t * t)
+    glow.putalpha(Image.composite(glow.getchannel("A"), Image.new("L", glow.size, 0), fade.resize((width, height))))
+    return Image.alpha_composite(base, glow).convert("RGB")
 
 
 def build_header(width: int):
-    """Header bitmap. Gradient matches the LewdMind bar; title sits on it."""
+    """Header bitmap on the ErosVault void. Title sits on the nebula."""
     from PIL import Image, ImageDraw
 
     glow = _title_rgba(APP_NAME)
@@ -151,14 +163,14 @@ def build_header(width: int):
     sub_h = sub_box[3] - sub_box[1]
     width = max(width, glow.width, 320)
     height = 8 + glow.height + 4 + sub_h + 12
-    base = _plum_gradient(width, height).convert("RGBA")
+    base = _cosmos(width, height).convert("RGBA")
     base.paste(glow, ((width - glow.width) // 2, 8), glow)
     draw = ImageDraw.Draw(base)
     sub_w = sub_box[2] - sub_box[0]
     sub_x = max(8, (width - sub_w) // 2)
     sub_y = 8 + glow.height + 4 - sub_box[1]
     draw.text((sub_x, sub_y), SUBTITLE, font=sub_font, fill=(196, 160, 255, 255))
-    draw.line((0, height - 1, width, height - 1), fill=(0x3A, 0x18, 0x48, 255))
+    draw.line((0, height - 1, width, height - 1), fill=(0x28, 0x1B, 0x3A, 255))
     return base.convert("RGB")
 
 
@@ -171,22 +183,22 @@ def render_header(width: int) -> tk.PhotoImage:
     return tk.PhotoImage(data=base64.b64encode(buf.getvalue()).decode("ascii"))
 
 
-# ★ marks a full auto-fetch. Labels name the action only.
+# ★ marks a full auto-fetch. Every action uses the same violet.
 ACTIONS = [
-    ("★ Full X\nBookmarks\nSync", ["x_sync_bookmarks.py"], "#a33d62"),
-    ("Unbookmark", ["x_sync_bookmarks.py", "--unbookmark-only"], "#8a3054"),
-    ("★ Chat\nSessions", ["chat_sync_sessions.py"], "#7b4dff"),
-    ("★ Project\nFiles", ["grok_project_files_sync.py"], "#a78bfa"),
-    ("★ GitHub\nRepos + Stars", ["github_sync.py"], "#5c3d7a"),
-    ("GitHub\nRepos", ["github_sync.py", "--repos"], "#4a3060"),
-    ("GitHub\nStars", ["github_sync.py", "--stars"], "#6a4588"),
-    ("★ Sync All", ["hub_auto_sync.py"], "#9a3458"),
-    ("X Drop", ["x_bookmark.py", "--process-drop"], "#6b3fa0"),
-    ("Chat Drop", ["chat_save.py", "--process-drop"], "#8b5cf6"),
-    ("X + Chat\nDrop", ["hub_process_all.py"], "#8e3d5e"),
-    ("Sessions\nOverview", ["export_all_sessions_canvas.py", "--lilith"], "#9d4edd"),
+    ("★ Full X\nBookmarks\nSync", ["x_sync_bookmarks.py"]),
+    ("Unbookmark", ["x_sync_bookmarks.py", "--unbookmark-only"]),
+    ("★ Chat\nSessions", ["chat_sync_sessions.py"]),
+    ("★ Project\nFiles", ["grok_project_files_sync.py"]),
+    ("★ GitHub\nRepos + Stars", ["github_sync.py"]),
+    ("GitHub\nRepos", ["github_sync.py", "--repos"]),
+    ("GitHub\nStars", ["github_sync.py", "--stars"]),
+    ("★ Sync All", ["hub_auto_sync.py"]),
+    ("X Drop", ["x_bookmark.py", "--process-drop"]),
+    ("Chat Drop", ["chat_save.py", "--process-drop"]),
+    ("X + Chat\nDrop", ["hub_process_all.py"]),
+    ("Sessions\nOverview", ["export_all_sessions_canvas.py", "--lilith"]),
 ]
-ACTION_CELL = 136
+ACTION_CELL = 108
 
 SUMMARY_RE = re.compile(
     r"SUMMARY kind=(?P<kind>\w+)\s+added=(?P<added>\d+)\s+skipped=(?P<skipped>\d+)"
@@ -227,8 +239,8 @@ class Launcher(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
         self.title(APP_NAME)
-        self.geometry("640x720")
-        self.minsize(560, 640)
+        self.geometry("1200x800")
+        self.minsize(960, 700)
         self.configure(bg=C["bg"])
         self._busy = False
         self._icon_img = None
@@ -364,7 +376,7 @@ class Launcher(tk.Tk):
         # Square action grid. Wider window = more columns; narrower = more rows.
         btn_canvas = tk.Canvas(
             top,
-            height=ACTION_CELL * 2 + 28,
+            height=ACTION_CELL * 3 + 36,
             bg=C["plum"],
             highlightthickness=0,
             borderwidth=0,
@@ -381,7 +393,8 @@ class Launcher(tk.Tk):
 
         self._action_buttons: list[tk.Frame] = []
         self._btn_cols = 0
-        for label, args, color in ACTIONS:
+        for label, args in ACTIONS:
+            color = C["btn"]
             holder = tk.Frame(
                 btn_inner,
                 width=ACTION_CELL,
