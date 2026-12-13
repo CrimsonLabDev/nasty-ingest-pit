@@ -12,6 +12,7 @@ No Firefox login is a clean skip (exit 0), not a failed sync.
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import sqlite3
@@ -28,11 +29,24 @@ PROJECTS = VAULT / LILITH_FOLDER / "Projects"
 INDEX = VAULT / LILITH_FOLDER / ".lilith_web_index.json"
 UNCATEGORIZED = "Uncategorized"
 PAGE = 100
-_FIREFOX_ROOTS = (
-    Path.home() / "snap/firefox/common/.mozilla/firefox",
-    Path.home() / ".mozilla/firefox",
-    Path.home() / ".var/app/org.mozilla.firefox/.mozilla/firefox",
-)
+def _firefox_roots() -> list[Path]:
+    """Profile folders that can hold cookies.sqlite. Missing ones are skipped."""
+    home = Path.home()
+    roots = [
+        home / "snap/firefox/common/.mozilla/firefox",
+        home / ".mozilla/firefox",
+        home / ".var/app/org.mozilla.firefox/.mozilla/firefox",
+        home / "Library/Application Support/Firefox/Profiles",
+    ]
+    appdata = os.environ.get("APPDATA")
+    if appdata:
+        roots.append(Path(appdata) / "Mozilla" / "Firefox" / "Profiles")
+    roots.append(home / "AppData/Roaming/Mozilla/Firefox/Profiles")
+    unique: list[Path] = []
+    for root in roots:
+        if root not in unique:
+            unique.append(root)
+    return unique
 
 
 class LoginExpired(Exception):
@@ -48,7 +62,7 @@ def _safe(name: str, limit: int = 80) -> str:
 
 def _cookie_dbs() -> list[Path]:
     found: list[Path] = []
-    for root in _FIREFOX_ROOTS:
+    for root in _firefox_roots():
         if root.is_dir():
             found.extend(sorted(root.glob("*/cookies.sqlite")))
     return found

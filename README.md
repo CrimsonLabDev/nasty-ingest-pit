@@ -33,7 +33,7 @@ The log and the vault counts stay on screen. The window opens at 760×800, one s
 
 | Item | Notes |
 |------|--------|
-| OS | Linux |
+| OS | Windows, macOS, or Linux |
 | Python | 3 |
 | X sync | Firefox logged into x.com, and `bird` on `PATH` (cookies are read at run time, not stored here) |
 | GitHub sync | `gh` authenticated (`gh auth status`) |
@@ -52,9 +52,13 @@ export OBSIDIAN_VAULT=/path/to/your/vault
 python3 hub_launcher.py
 ```
 
+Windows: `py -3 hub_launcher.py`. macOS uses the same `python3` command.
+
+Firefox has to be logged into x.com and grok.com. The launcher reads that profile's cookies at run time. On Linux it looks in `~/.mozilla/firefox`, the snap profile, and the Flatpak profile. On macOS it looks in `~/Library/Application Support/Firefox/Profiles`. On Windows it looks in `%APPDATA%\Mozilla\Firefox\Profiles`.
+
 If this folder lives at `<vault>/Scripts`, `OBSIDIAN_VAULT` can be omitted. The default vault is the parent directory.
 
-A terminal menu is also there: `./hub_launcher.sh`.
+A Linux terminal menu is also there: `./hub_launcher.sh`.
 
 ---
 

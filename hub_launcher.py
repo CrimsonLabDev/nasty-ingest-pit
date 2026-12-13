@@ -74,21 +74,35 @@ def style_vertical_scrollbar(sb: tk.Scrollbar) -> None:
     )
 
 
+def _font_candidates(bold: bool) -> list[str]:
+    """Font files for this OS. Missing files are skipped."""
+    if sys.platform == "win32":
+        windir = os.environ.get("WINDIR", r"C:\Windows")
+        name = "arialbd.ttf" if bold else "arial.ttf"
+        return [str(Path(windir) / "Fonts" / name)]
+    if sys.platform == "darwin":
+        names = ("Arial Bold.ttf", "Arial.ttf") if bold else ("Arial.ttf",)
+        folders = (
+            Path("/System/Library/Fonts/Supplemental"),
+            Path("/Library/Fonts"),
+            Path.home() / "Library/Fonts",
+        )
+        return [str(folder / name) for folder in folders for name in names]
+    if bold:
+        return [
+            "/usr/share/fonts/truetype/lato/Lato-Black.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        ]
+    return [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+    ]
+
+
 def _font(size: int, bold: bool = False):
     from PIL import ImageFont
 
-    paths = (
-        (
-            "/usr/share/fonts/truetype/lato/Lato-Black.ttf",
-            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
-        )
-        if bold
-        else (
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-            "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-        )
-    )
-    for path in paths:
+    for path in _font_candidates(bold):
         if Path(path).is_file():
             return ImageFont.truetype(path, size)
     return ImageFont.load_default()
