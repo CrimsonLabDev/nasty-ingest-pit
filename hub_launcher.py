@@ -50,6 +50,8 @@ C = {
     "warn": "#f472b6",
     "btn": "#6d28d9",
     "btn_dim": "#5b21b6",
+    "btn_sync": "#ff2d70",
+    "btn_sync_hot": "#ff5c93",
     "scroll_thumb": "#7c3aed",
     "scroll_thumb_hot": "#8b5cf6",
     "scroll_track": "#161024",
@@ -438,7 +440,8 @@ class Launcher(tk.Tk):
         self._action_buttons: list[tk.Frame] = []
         self._btn_cols = 0
         for label, args in ACTIONS:
-            color = C["btn"] if args[0] == "hub_auto_sync.py" else C["btn_dim"]
+            sync_all = args[0] == "hub_auto_sync.py"
+            color = C["btn_sync"] if sync_all else C["btn_dim"]
             holder = tk.Frame(
                 btn_inner,
                 width=ACTION_CELL,
@@ -453,7 +456,7 @@ class Launcher(tk.Tk):
                 font=("Sans", 10, "bold"),
                 fg=C["text"],
                 bg=color,
-                activebackground=C["accent"],
+                activebackground=C["btn_sync_hot"] if sync_all else C["accent"],
                 activeforeground=C["text"],
                 relief="flat",
                 wraplength=ACTION_CELL - 22,
