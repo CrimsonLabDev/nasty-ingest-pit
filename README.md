@@ -1,6 +1,6 @@
 # Nasty Ingest Pit
 
-Formerly the vault hub. Same one-click sync — **cosmic purple / hot magenta** night-ops skin.
+Formerly the vault hub. Same one-click sync — plum header, dark rose actions, near-black log.
 
 On-demand launcher for a local Obsidian vault: X bookmarks, Grok session notes, and GitHub lists. Press a button, it runs, it stops. No always-on watcher.
 
@@ -25,7 +25,7 @@ Buttons are squares in a wrapping grid (more columns when the window is wide, mo
 - **X Drop** / **Chat Drop** / **X + Chat Drop** — ingest files you dropped in by hand
 - **Sessions Overview** — a folder map, no model call
 
-The log and the vault counts stay on screen. The title glows. The scrollbars stay hot pink without a hover.
+The log and the vault counts stay on screen. The title glows on the plum header. Scrollbar thumbs are dark rose and stay visible without a hover.
 
 ---
 
