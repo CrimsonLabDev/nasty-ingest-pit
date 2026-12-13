@@ -35,7 +35,7 @@ class DisplayTests(unittest.TestCase):
 
 class PathTests(unittest.TestCase):
     def test_firefox_roots_include_each_os(self) -> None:
-        roots = [str(path) for path in chat_sync._firefox_roots()]
+        roots = [str(path).replace("\\", "/") for path in chat_sync._firefox_roots()]
         blob = "\n".join(roots)
         self.assertIn(".mozilla/firefox", blob)
         self.assertIn("Library/Application Support/Firefox/Profiles", blob)
