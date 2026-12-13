@@ -648,9 +648,12 @@ class Launcher(tk.Tk):
 
 
 def main() -> None:
-    if not os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY"):
-        print("No display — use scripts from terminal.", file=sys.stderr)
-        sys.exit(2)
+    # Windows Tk does not use DISPLAY. On Linux and macOS a missing
+    # display means the terminal scripts are the right tool.
+    if sys.platform != "win32":
+        if not os.environ.get("DISPLAY") and not os.environ.get("WAYLAND_DISPLAY"):
+            print("No display — use scripts from terminal.", file=sys.stderr)
+            sys.exit(2)
     app = Launcher()
     app.mainloop()
 
