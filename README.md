@@ -54,6 +54,8 @@ python3 hub_launcher.py
 
 Windows: `py -3 hub_launcher.py`. macOS uses the same `python3` command.
 
+Open folder uses Explorer on Windows, Finder on macOS, and the desktop file manager on Linux.
+
 Firefox has to be logged into x.com and grok.com. The launcher reads that profile's cookies at run time. On Linux it looks in `~/.mozilla/firefox`, the snap profile, and the Flatpak profile. On macOS it looks in `~/Library/Application Support/Firefox/Profiles`. On Windows it looks in `%APPDATA%\Mozilla\Firefox\Profiles`.
 
 If this folder lives at `<vault>/Scripts`, `OBSIDIAN_VAULT` can be omitted. The default vault is the parent directory.

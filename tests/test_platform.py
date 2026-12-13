@@ -52,6 +52,28 @@ class PathTests(unittest.TestCase):
             fonts = hub_launcher._font_candidates(False)
         self.assertTrue(any(font.endswith("Arial.ttf") for font in fonts))
 
+    def test_windows_opens_the_folder_with_the_shell(self) -> None:
+        with mock.patch.object(hub_launcher.sys, "platform", "win32"):
+            with mock.patch.object(hub_launcher.os, "startfile", create=True) as start:
+                hub_launcher.open_folder(Path(r"C:\Check\vault"))
+        start.assert_called_once_with(r"C:\Check\vault")
+
+    def test_macos_opens_the_folder_with_open(self) -> None:
+        with mock.patch.object(hub_launcher.sys, "platform", "darwin"):
+            with mock.patch.object(hub_launcher.subprocess, "Popen") as popen:
+                hub_launcher.open_folder(Path("/Users/viora/vault"))
+        popen.assert_called_once_with(
+            ["open", "/Users/viora/vault"], start_new_session=True
+        )
+
+    def test_linux_opens_the_folder_with_xdg_open(self) -> None:
+        with mock.patch.object(hub_launcher.sys, "platform", "linux"):
+            with mock.patch.object(hub_launcher.subprocess, "Popen") as popen:
+                hub_launcher.open_folder(Path("/home/viora/vault"))
+        popen.assert_called_once_with(
+            ["xdg-open", "/home/viora/vault"], start_new_session=True
+        )
+
     def test_cookie_copy_uses_the_system_temp_dir(self) -> None:
         path = chat_sync._cookie_temp(Path("/profiles/abc/cookies.sqlite"))
         self.assertEqual(path.parent, Path(tempfile.gettempdir()))

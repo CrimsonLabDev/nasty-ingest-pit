@@ -555,7 +555,10 @@ class Launcher(tk.Tk):
         self.log.see("end")
 
     def open_vault(self) -> None:
-        subprocess.Popen(["xdg-open", str(VAULT)], start_new_session=True)
+        try:
+            open_folder(VAULT)
+        except OSError as exc:
+            messagebox.showerror("Error", f"Could not open the folder:\n{exc}")
 
     def run_action(self, label: str, args: list[str]) -> None:
         if self._busy:
@@ -645,6 +648,19 @@ class Launcher(tk.Tk):
                 "Finished (with errors)",
                 f"{label}\nExit code: {code}\nCheck the Counts bar and log below.",
             )
+
+
+def open_folder(path: Path) -> None:
+    """Open a folder in Explorer, Finder, or the Linux file manager."""
+    target = str(path)
+    if sys.platform == "win32":
+        startfile = getattr(os, "startfile", None)
+        if startfile is None:
+            raise OSError("os.startfile is missing")
+        startfile(target)
+        return
+    opener = "open" if sys.platform == "darwin" else "xdg-open"
+    subprocess.Popen([opener, target], start_new_session=True)
 
 
 def needs_graphical_session() -> bool:
