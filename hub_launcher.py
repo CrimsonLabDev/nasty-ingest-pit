@@ -49,6 +49,7 @@ C = {
     "success": "#34d399",
     "warn": "#f472b6",
     "btn": "#6d28d9",
+    "btn_dim": "#5b21b6",
     "scroll_thumb": "#7c3aed",
     "scroll_thumb_hot": "#8b5cf6",
     "scroll_track": "#161024",
@@ -239,8 +240,8 @@ class Launcher(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
         self.title(APP_NAME)
-        self.geometry("1200x800")
-        self.minsize(960, 700)
+        self.geometry("1000x800")
+        self.minsize(880, 680)
         self.configure(bg=C["bg"])
         self._busy = False
         self._icon_img = None
@@ -394,7 +395,7 @@ class Launcher(tk.Tk):
         self._action_buttons: list[tk.Frame] = []
         self._btn_cols = 0
         for label, args in ACTIONS:
-            color = C["btn"]
+            color = C["btn"] if args[0] == "hub_auto_sync.py" else C["btn_dim"]
             holder = tk.Frame(
                 btn_inner,
                 width=ACTION_CELL,
