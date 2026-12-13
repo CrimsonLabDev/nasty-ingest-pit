@@ -1,6 +1,6 @@
 # Nasty Ingest Pit
 
-Formerly the vault hub. Same one-click sync — **cosmic purple / hot magenta** night-ops skin.
+Formerly the vault hub. Same one-click sync — ErosVault void, violet actions, near-black log.
 
 On-demand launcher for a local Obsidian vault: X bookmarks, Grok session notes, and GitHub lists. Press a button, it runs, it stops. No always-on watcher.
 
@@ -13,19 +13,19 @@ On-demand launcher for a local Obsidian vault: X bookmarks, Grok session notes, 
 
 ## Features
 
-Buttons in the pit:
+Buttons are squares in a wrapping grid (more columns when the window is wide, more rows when it is narrow). A ★ marks a full auto-fetch. Labels name the action:
 
-- **Full X Bookmarks Sync (X↔local)** — pull bookmarks into the vault, and push local deletes back to X
-- **Unbookmark suppressed only (local→X)** — remove on X what you already dropped locally
-- **Chat: Import Grok Sessions** — session notes into the vault
-- **Grok Project Files (attachments)** — local copies of project files into project folders
-- **GitHub: Repos + Stars** — both lists
-- **GitHub: Repos only** / **GitHub: Stars only**
-- **All (X + Chat + Files + GitHub)** — one pass of the four
-- **X _drop** / **Chat _drop** / **Both _drop** — ingest files you dropped in by hand
-- **Canvas: All Lilith Sessions Overview** — a folder map, no model call
+- **Full X Bookmarks Sync** — pull bookmarks into the vault, and push local deletes back to X
+- **Unbookmark** — remove on X what you already dropped locally
+- **Chat Sessions** — session notes into the vault
+- **Project Files** — project file libraries into project folders
+- **GitHub Repos + Stars** — both lists
+- **GitHub Repos** / **GitHub Stars**
+- **Sync All** — one pass of X, chat, files, and GitHub
+- **X Drop** / **Chat Drop** / **X + Chat Drop** — ingest files you dropped in by hand
+- **Sessions Overview** — a folder map, no model call
 
-The log and the vault counts stay on screen. The title glows. The scrollbars stay hot pink without a hover.
+The log and the vault counts stay on screen. The window opens at 760×800, one step up from the original 640×720. Sync All uses #850B38. The other actions stay a step darker violet. The scrollbar thumb is lighter still. A pit mark sits to the left of the title.
 
 ---
 
@@ -85,7 +85,7 @@ The run ends with `MIRROR dest=<absolute path> source=<sessions dir> sessions=N 
 Unchanged files are skipped by source size and mtime, symlinks are not followed, nothing is written outside `Lilith/`, and nothing is deleted without
 `--mirror-delete` (manifest-tracked files only). A previous flat copy at `Lilith/Sessions/<session-id>/` is removed after the files land under `Projects/<project>/<session-id>/`. Run with `python3` (the script is not marked executable).
 
-The same default run also pulls Lilith's grok.com project chats (one Markdown file per conversation). It uses whichever Firefox profile is already logged into grok.com. No login is a clean skip (`added=0`), not a failed sync. A later run downloads a conversation only when its `modifyTime` changed or the note is missing.
+The same default run also pulls grok.com project chats (one Markdown file per conversation). It uses whichever Firefox profile is already logged into grok.com. If the same cookie name exists more than once, only the newest value is sent. Sending every copy makes Cloudflare return HTTP 520 and the pull stops. No login is a clean skip (`added=0`), not a failed sync. A later run downloads a conversation only when its `modifyTime` changed or the note is missing.
 
 GitHub sync still asks `gh` for the current list, then rewrites `Repositories.md` / `Stars.md` only when that list changed. `added=` is how many notes were written, not how many repositories came back.
 Grok project files: the Files button pulls each grok.com project's file library into `Second-Brain/Lilith/Projects/<project>/Files/`. A later run downloads a file only when its size or modified time changed. Local paths already inside the vault are not copied again, and keyword bucket names (`Grok-Full-Fusion`, `Web-Dev`, and the rest) are not created as project folders.

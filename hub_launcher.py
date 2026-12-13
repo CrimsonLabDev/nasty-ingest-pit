@@ -5,7 +5,7 @@ Layout (always visible at bottom):
   - vault counts + last-run summary
   - log
   - footer buttons
-Buttons sit above in a scrollable strip so they never hide the log.
+Main actions are square buttons in a wrapping grid above the log.
 
 Visual tone: cosmic / lewd night ops (aligned with Nasty Command Pit / Session Pit).
 """
@@ -32,29 +32,37 @@ PYTHON = sys.executable
 APP_NAME = "Nasty Ingest Pit"
 ICON_PATH = HERE / "icons" / "nasty-ingest-pit.png"
 
-# Cosmic / lewd night palette (Nasty Command Pit aligned)
+# ErosVault void. Log well stays #08030e. Buttons and the scrollbar are the
+# same violet family as the void, a step lighter so they stay readable.
 C = {
-    "bg": "#0d0514",
+    "bg": "#07040f",
     "bg_deep": "#08030e",
-    "bg_panel": "#12081c",
-    "bg_hover": "#1f0f2e",
-    "bg_active": "#2a143c",
-    "border": "#3a1848",
-    "text": "#f5e8f2",
-    "text_muted": "#a88aaa",
-    "accent": "#ff2d95",
-    "accent_hot": "#e91e8c",
-    "sub": "#c4a0ff",
-    "success": "#5dffb0",
-    "warn": "#ffb3d9",
-    "scroll_thumb": "#ff2d95",
-    "scroll_thumb_hot": "#ff8ac4",
-    "scroll_track": "#3a1848",
+    "bg_panel": "#120a1f",
+    "bg_hover": "#1a1030",
+    "bg_active": "#24143d",
+    "border": "#2a1848",
+    "text": "#f3e8ff",
+    "text_muted": "#c4b5d4",
+    "accent": "#7c3aed",
+    "accent_hot": "#6d28d9",
+    "sub": "#c4b5d4",
+    "success": "#34d399",
+    "warn": "#f472b6",
+    "btn": "#6d28d9",
+    "btn_dim": "#5b21b6",
+    "btn_sync": "#850B38",
+    "btn_sync_hot": "#a31248",
+    "scroll_thumb": "#7c3aed",
+    "scroll_thumb_hot": "#8b5cf6",
+    "scroll_track": "#161024",
+    "plum": "#07040f",
 }
+VOID = (7, 4, 15)
+SUBTITLE = "X / Chat / GitHub  ·  cosmic vault pit  ·  ★ = auto-fetch  ·  no always-on watch"
 
 
 def style_vertical_scrollbar(sb: tk.Scrollbar) -> None:
-    """Hot-pink thumb on a visible track. Hover only brightens it."""
+    """Violet thumb, a step lighter than the void. Hover lifts it once more."""
     sb.configure(
         bg=C["scroll_thumb"],
         activebackground=C["scroll_thumb_hot"],
@@ -66,25 +74,31 @@ def style_vertical_scrollbar(sb: tk.Scrollbar) -> None:
     )
 
 
-def render_title_glow(text: str) -> tk.PhotoImage:
-    """Bloom the title: purple haze, magenta mid-glow, hot-pink core."""
-    import base64
-    import io
+def _font(size: int, bold: bool = False):
+    from PIL import ImageFont
 
-    from PIL import Image, ImageDraw, ImageFilter, ImageFont
-
-    size = 30
-    font = None
-    for path in (
-        "/usr/share/fonts/truetype/lato/Lato-Black.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
-    ):
+    paths = (
+        (
+            "/usr/share/fonts/truetype/lato/Lato-Black.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        )
+        if bold
+        else (
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        )
+    )
+    for path in paths:
         if Path(path).is_file():
-            font = ImageFont.truetype(path, size)
-            break
-    if font is None:
-        font = ImageFont.load_default()
+            return ImageFont.truetype(path, size)
+    return ImageFont.load_default()
 
+
+def _title_rgba(text: str):
+    """Bloom the title on a transparent field. Letters stay #ff2d70."""
+    from PIL import Image, ImageDraw, ImageFilter
+
+    font = _font(30, bold=True)
     probe = ImageDraw.Draw(Image.new("L", (1, 1)))
     bbox = probe.textbbox((0, 0), text, font=font)
     tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
@@ -95,15 +109,14 @@ def render_title_glow(text: str) -> tk.PhotoImage:
     mask = Image.new("L", (width, height), 0)
     ImageDraw.Draw(mask).text(origin, text, font=font, fill=255)
 
-    def glow(radius: float, color: tuple[int, int, int], scale: float) -> Image.Image:
+    def glow(radius: float, color: tuple[int, int, int], scale: float):
         alpha = mask.filter(ImageFilter.GaussianBlur(radius))
         alpha = alpha.point(lambda p: min(255, int(p * scale)))
         layer = Image.new("RGBA", (width, height), (*color, 0))
         layer.putalpha(alpha)
         return layer
 
-    bg = tuple(int(C["bg"][i : i + 2], 16) for i in (1, 3, 5))
-    canvas = Image.new("RGBA", (width, height), (*bg, 255))
+    canvas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     for radius, color, scale in (
         (26, (120, 40, 210), 0.70),
         (16, (196, 40, 180), 0.75),
@@ -114,29 +127,124 @@ def render_title_glow(text: str) -> tk.PhotoImage:
 
     letters = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     ImageDraw.Draw(letters).text(origin, text, font=font, fill=(255, 45, 112, 255))
-    canvas = Image.alpha_composite(canvas, letters)
+    return Image.alpha_composite(canvas, letters)
+
+
+def _cosmos(width: int, height: int):
+    """ErosVault page: #07040f with a soft violet/pink wash that dies downward."""
+    from PIL import Image, ImageDraw, ImageFilter
+
+    base = Image.new("RGBA", (width, height), (*VOID, 255))
+    glow = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(glow)
+    draw.ellipse(
+        (-int(width * 0.2), -int(height * 1.2), int(width * 0.55), int(height * 1.4)),
+        fill=(168, 85, 247, 48),
+    )
+    draw.ellipse(
+        (int(width * 0.5), -int(height * 1.0), int(width * 1.25), int(height * 0.85)),
+        fill=(236, 72, 153, 32),
+    )
+    glow = glow.filter(ImageFilter.GaussianBlur(max(28, width // 18)))
+    fade = Image.new("L", (1, height))
+    fp = fade.load()
+    for y in range(height):
+        t = max(0.0, 1 - y / (height * 0.9))
+        fp[0, y] = int(255 * t * t)
+    glow.putalpha(Image.composite(glow.getchannel("A"), Image.new("L", glow.size, 0), fade.resize((width, height))))
+    return Image.alpha_composite(base, glow).convert("RGB")
+
+
+def _brand_mark():
+    """Rounded tile plus the pit mark, with the same pink aura as the other pits."""
+    from PIL import Image, ImageDraw, ImageFilter
+
+    tile = 36
+    pad = 26
+    canvas = tile + pad * 2
+    img = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
+    aura = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(aura)
+    c = canvas // 2
+    draw.ellipse((c - 32, c - 32, c + 32, c + 32), fill=(255, 45, 149, 78))
+    draw.ellipse((c - 18, c - 18, c + 18, c + 18), fill=(255, 150, 205, 130))
+    img = Image.alpha_composite(img, aura.filter(ImageFilter.GaussianBlur(7)))
+
+    plate = Image.new("RGBA", (tile, tile), (0, 0, 0, 0))
+    plate_draw = ImageDraw.Draw(plate)
+    plate_draw.rounded_rectangle((0, 0, tile - 1, tile - 1), radius=9, fill=(12, 6, 18, 255))
+    plate_draw.rounded_rectangle((1, 1, tile - 2, tile - 2), radius=8, outline=(74, 32, 88, 255))
+    if ICON_PATH.is_file():
+        mark = Image.open(ICON_PATH).convert("RGBA").resize((28, 28), Image.Resampling.LANCZOS)
+        plate.paste(mark, ((tile - 28) // 2, (tile - 28) // 2), mark)
+    img.paste(plate, (pad, pad), plate)
+    return img
+
+
+def build_header(width: int):
+    """Header bitmap. Pit icon sits immediately left of the glowing title."""
+    from PIL import Image, ImageDraw
+
+    glow = _title_rgba(APP_NAME)
+    mark = _brand_mark()
+    pad = 42
+    tile = 36
+    gap = 10
+    text_w = glow.width - pad * 2
+    text_h = glow.height - pad * 2
+    aura = (mark.width - tile) // 2
+    sub_font = _font(12, bold=False)
+    probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    sub_box = probe.textbbox((0, 0), SUBTITLE, font=sub_font)
+    sub_h = sub_box[3] - sub_box[1]
+    top = 4
+    width = max(width, 320)
+    band_h = max(glow.height, mark.height)
+    height = top + band_h + 2 + sub_h + 12
+    base = _cosmos(width, height).convert("RGBA")
+    group_w = tile + gap + text_w
+    group_left = max(aura + 4, (width - group_w) // 2)
+    letters_left = group_left + tile + gap
+    glow_x = letters_left - pad
+    glow_y = top + (band_h - glow.height) // 2
+    letter_cy = glow_y + pad + text_h / 2
+    mark_y = int(letter_cy - mark.height / 2)
+    base.paste(glow, (glow_x, glow_y), glow)
+    base.paste(mark, (group_left - aura, mark_y), mark)
+    draw = ImageDraw.Draw(base)
+    sub_w = sub_box[2] - sub_box[0]
+    sub_x = max(8, (width - sub_w) // 2)
+    sub_y = top + band_h + 2 - sub_box[1]
+    draw.text((sub_x, sub_y), SUBTITLE, font=sub_font, fill=(196, 181, 212, 255))
+    draw.line((0, height - 1, width, height - 1), fill=(0x28, 0x1B, 0x3A, 255))
+    return base.convert("RGB")
+
+
+def render_header(width: int) -> tk.PhotoImage:
+    import base64
+    import io
 
     buf = io.BytesIO()
-    canvas.convert("RGB").save(buf, format="PNG")
+    build_header(width).save(buf, format="PNG")
     return tk.PhotoImage(data=base64.b64encode(buf.getvalue()).decode("ascii"))
 
 
+# ★ marks a full auto-fetch. Every action uses the same violet.
 ACTIONS = [
-    # Full X = pull X→local + push local deletes→X unbookmark (bidirectional)
-    ("★ Full X Bookmarks Sync (X↔local)", ["x_sync_bookmarks.py"], "#e91e8c"),
-    ("X: Unbookmark suppressed only (local→X)", ["x_sync_bookmarks.py", "--unbookmark-only"], "#9b1b5a"),
-    ("★ Chat: Lilith grok.com + local sessions", ["chat_sync_sessions.py"], "#7b4dff"),
-    ("★ Grok Project Files (attachments)", ["grok_project_files_sync.py"], "#a78bfa"),
-    ("★ GitHub: Repos + Stars", ["github_sync.py"], "#5c3d7a"),
-    ("GitHub: Repos only", ["github_sync.py", "--repos"], "#4a3060"),
-    ("GitHub: Stars only", ["github_sync.py", "--stars"], "#6a4588"),
-    ("All (X + Chat + Files + GitHub)", ["hub_auto_sync.py"], "#ff2d95"),
-    ("X _drop only", ["x_bookmark.py", "--process-drop"], "#6b3fa0"),
-    ("Chat _drop only", ["chat_save.py", "--process-drop"], "#8b5cf6"),
-    ("Both _drop (X + Chat)", ["hub_process_all.py"], "#c42d7a"),
-    # Simple overview Canvas (no AI) — Lilith/Projects folder map
-    ("Canvas: All Lilith Sessions Overview", ["export_all_sessions_canvas.py", "--lilith"], "#9d4edd"),
+    ("★ Full X\nBookmarks\nSync", ["x_sync_bookmarks.py"]),
+    ("Unbookmark", ["x_sync_bookmarks.py", "--unbookmark-only"]),
+    ("★ Chat\nSessions", ["chat_sync_sessions.py"]),
+    ("★ Project\nFiles", ["grok_project_files_sync.py"]),
+    ("★ GitHub\nRepos + Stars", ["github_sync.py"]),
+    ("GitHub\nRepos", ["github_sync.py", "--repos"]),
+    ("GitHub\nStars", ["github_sync.py", "--stars"]),
+    ("★ Sync All", ["hub_auto_sync.py"]),
+    ("X Drop", ["x_bookmark.py", "--process-drop"]),
+    ("Chat Drop", ["chat_save.py", "--process-drop"]),
+    ("X + Chat\nDrop", ["hub_process_all.py"]),
+    ("Sessions\nOverview", ["export_all_sessions_canvas.py", "--lilith"]),
 ]
+ACTION_CELL = 108
 
 SUMMARY_RE = re.compile(
     r"SUMMARY kind=(?P<kind>\w+)\s+added=(?P<added>\d+)\s+skipped=(?P<skipped>\d+)"
@@ -177,8 +285,8 @@ class Launcher(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
         self.title(APP_NAME)
-        self.geometry("640x720")
-        self.minsize(560, 640)
+        self.geometry("760x800")
+        self.minsize(640, 680)
         self.configure(bg=C["bg"])
         self._busy = False
         self._icon_img = None
@@ -262,7 +370,7 @@ class Launcher(tk.Tk):
             font=("Monospace", 9),
             bg=C["bg_deep"],
             fg=C["text"],
-            insertbackground=C["accent"],
+            insertbackground="#ff2d95",
             selectbackground=C["bg_active"],
             selectforeground=C["text"],
             relief="flat",
@@ -277,40 +385,45 @@ class Launcher(tk.Tk):
         # ============================================================
         # Top: header + scrollable buttons
         # ============================================================
-        top = tk.Frame(self, bg=C["bg"])
+        top = tk.Frame(self, bg=C["plum"])
         top.pack(side="top", fill="x")
 
-        try:
-            self._title_img = render_title_glow(APP_NAME)
-            tk.Label(
-                top,
-                image=self._title_img,
-                bg=C["bg"],
-                borderwidth=0,
-                highlightthickness=0,
-            ).pack(pady=(8, 0))
-        except Exception:
-            tk.Label(
-                top,
-                text=APP_NAME,
-                font=("Sans", 15, "bold"),
-                fg=C["accent"],
-                bg=C["bg"],
-            ).pack(pady=(12, 2))
-        tk.Label(
+        self._header_label = tk.Label(
             top,
-            text="X / Chat / GitHub  ·  cosmic vault pit  ·  ★ = auto-fetch  ·  no always-on watch",
-            font=("Sans", 9),
-            fg=C["sub"],
-            bg=C["bg"],
-        ).pack(pady=(0, 8))
+            bg=C["plum"],
+            borderwidth=0,
+            highlightthickness=0,
+        )
+        self._header_label.pack(fill="x")
+        self._header_width = 0
+        self._header_img = None
 
-        # Scrollable button strip (fixed height so log stays visible)
-        btn_h = min(320, 36 * len(ACTIONS) + 20)
+        def _paint_header(event: tk.Event | None = None) -> None:
+            width = top.winfo_width() if event is None else event.width
+            if width < 2 or abs(width - self._header_width) < 2:
+                return
+            try:
+                image = render_header(width)
+            except Exception:
+                if self._header_img is None:
+                    self._header_label.configure(
+                        text=f"{APP_NAME}\n{SUBTITLE}",
+                        fg=C["text"],
+                        font=("Sans", 12, "bold"),
+                        justify="center",
+                    )
+                return
+            self._header_width = width
+            self._header_img = image
+            self._header_label.configure(image=image)
+
+        top.bind("<Configure>", _paint_header)
+
+        # Square action grid. Wider window = more columns; narrower = more rows.
         btn_canvas = tk.Canvas(
             top,
-            height=btn_h,
-            bg=C["bg"],
+            height=ACTION_CELL * 3 + 36,
+            bg=C["plum"],
             highlightthickness=0,
             borderwidth=0,
         )
@@ -320,38 +433,68 @@ class Launcher(tk.Tk):
             command=btn_canvas.yview,
         )
         style_vertical_scrollbar(btn_scroll)
-        btn_inner = tk.Frame(btn_canvas, bg=C["bg"])
-        btn_inner.bind(
-            "<Configure>",
-            lambda e: btn_canvas.configure(scrollregion=btn_canvas.bbox("all")),
-        )
+        btn_inner = tk.Frame(btn_canvas, bg=C["plum"])
         btn_win = btn_canvas.create_window((0, 0), window=btn_inner, anchor="nw")
         btn_canvas.configure(yscrollcommand=btn_scroll.set)
 
+        self._action_buttons: list[tk.Frame] = []
+        self._btn_cols = 0
+        for label, args in ACTIONS:
+            sync_all = args[0] == "hub_auto_sync.py"
+            color = C["btn_sync"] if sync_all else C["btn_dim"]
+            holder = tk.Frame(
+                btn_inner,
+                width=ACTION_CELL,
+                height=ACTION_CELL,
+                bg=color,
+                highlightthickness=0,
+            )
+            holder.pack_propagate(False)
+            tk.Button(
+                holder,
+                text=label,
+                font=("Sans", 10, "bold"),
+                fg=C["text"],
+                bg=color,
+                activebackground=C["btn_sync_hot"] if sync_all else C["accent"],
+                activeforeground=C["text"],
+                relief="flat",
+                wraplength=ACTION_CELL - 22,
+                justify="center",
+                cursor="hand2",
+                command=lambda a=args, l=label: self.run_action(l, a),
+            ).pack(fill="both", expand=True)
+            self._action_buttons.append(holder)
+
+        def _relayout(width: int) -> None:
+            gap = 8
+            cols = max(1, width // (ACTION_CELL + gap))
+            if cols == self._btn_cols:
+                btn_canvas.configure(scrollregion=btn_canvas.bbox("all"))
+                return
+            self._btn_cols = cols
+            for index, holder in enumerate(self._action_buttons):
+                holder.grid(
+                    row=index // cols,
+                    column=index % cols,
+                    padx=gap // 2,
+                    pady=gap // 2,
+                )
+            btn_inner.update_idletasks()
+            btn_canvas.configure(scrollregion=btn_canvas.bbox("all"))
+
         def _on_canvas_configure(event: tk.Event) -> None:
             btn_canvas.itemconfigure(btn_win, width=event.width)
+            _relayout(event.width)
 
         btn_canvas.bind("<Configure>", _on_canvas_configure)
+        btn_inner.bind(
+            "<Configure>",
+            lambda _e: btn_canvas.configure(scrollregion=btn_canvas.bbox("all")),
+        )
 
         btn_scroll.pack(side="right", fill="y", padx=(0, 12))
         btn_canvas.pack(side="left", fill="x", expand=True, padx=(12, 0))
-
-        for label, args, color in ACTIONS:
-            b = tk.Button(
-                btn_inner,
-                text=label,
-                font=("Sans", 10),
-                fg=C["text"],
-                bg=color,
-                activebackground=C["accent"],
-                activeforeground=C["text"],
-                relief="flat",
-                padx=6,
-                pady=5,
-                cursor="hand2",
-                command=lambda a=args, l=label: self.run_action(l, a),
-            )
-            b.pack(fill="x", pady=2, padx=4)
 
         def _wheel(event: tk.Event) -> None:
             # Linux: Button-4/5; Windows/mac: delta
