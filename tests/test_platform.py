@@ -59,19 +59,19 @@ class PathTests(unittest.TestCase):
         start.assert_called_once_with(r"C:\Check\vault")
 
     def test_macos_opens_the_folder_with_open(self) -> None:
+        folder = Path("/Users/viora/vault")
         with mock.patch.object(hub_launcher.sys, "platform", "darwin"):
             with mock.patch.object(hub_launcher.subprocess, "Popen") as popen:
-                hub_launcher.open_folder(Path("/Users/viora/vault"))
-        popen.assert_called_once_with(
-            ["open", "/Users/viora/vault"], start_new_session=True
-        )
+                hub_launcher.open_folder(folder)
+        popen.assert_called_once_with(["open", str(folder)], start_new_session=True)
 
     def test_linux_opens_the_folder_with_xdg_open(self) -> None:
+        folder = Path("/home/viora/vault")
         with mock.patch.object(hub_launcher.sys, "platform", "linux"):
             with mock.patch.object(hub_launcher.subprocess, "Popen") as popen:
-                hub_launcher.open_folder(Path("/home/viora/vault"))
+                hub_launcher.open_folder(folder)
         popen.assert_called_once_with(
-            ["xdg-open", "/home/viora/vault"], start_new_session=True
+            ["xdg-open", str(folder)], start_new_session=True
         )
 
     def test_cookie_copy_uses_the_system_temp_dir(self) -> None:
