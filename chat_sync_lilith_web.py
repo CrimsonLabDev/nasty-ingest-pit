@@ -16,6 +16,7 @@ import os
 import re
 import shutil
 import sqlite3
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -68,6 +69,11 @@ def _cookie_dbs() -> list[Path]:
     return found
 
 
+def _cookie_temp(db: Path) -> Path:
+    """A copy of the cookie DB. /tmp is not a Windows path."""
+    return Path(tempfile.gettempdir()) / f"lilith-web-cookies-{db.parent.name}.sqlite"
+
+
 def _read_cookie_header(db: Path) -> str:
     """Return a Cookie header, or "" when this profile has no grok.com login.
 
@@ -75,7 +81,7 @@ def _read_cookie_header(db: Path) -> str:
     (grok.com and .grok.com, plus x.ai). Sending every copy makes
     Cloudflare answer HTTP 520 and the vault pull stops.
     """
-    tmp = Path("/tmp") / f"lilith-web-cookies-{db.parent.name}.sqlite"
+    tmp = _cookie_temp(db)
     try:
         shutil.copy2(db, tmp)
         con = sqlite3.connect(f"file:{tmp}?mode=ro", uri=True)
