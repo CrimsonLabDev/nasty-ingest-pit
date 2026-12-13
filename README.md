@@ -25,7 +25,7 @@ Buttons are squares in a wrapping grid (more columns when the window is wide, mo
 - **X Drop** / **Chat Drop** / **X + Chat Drop** — ingest files you dropped in by hand
 - **Sessions Overview** — a folder map, no model call
 
-The log and the vault counts stay on screen. The window opens at 760×800, one step up from the original 640×720. Sync All stays the brighter violet. The other actions are a step darker. The scrollbar thumb is lighter still. A pit mark sits to the left of the title.
+The log and the vault counts stay on screen. The window opens at 760×800, one step up from the original 640×720. Sync All uses the title pink. The other actions stay a step darker violet. The scrollbar thumb is lighter still. A pit mark sits to the left of the title.
 
 ---
 
