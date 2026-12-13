@@ -55,16 +55,31 @@ def _cookie_dbs() -> list[Path]:
 
 
 def _read_cookie_header(db: Path) -> str:
-    """Return a Cookie header, or "" when this profile has no grok.com login."""
+    """Return a Cookie header, or "" when this profile has no grok.com login.
+
+    One value per name. Firefox keeps the same name on several hosts
+    (grok.com and .grok.com, plus x.ai). Sending every copy makes
+    Cloudflare answer HTTP 520 and the vault pull stops.
+    """
     tmp = Path("/tmp") / f"lilith-web-cookies-{db.parent.name}.sqlite"
     try:
         shutil.copy2(db, tmp)
         con = sqlite3.connect(f"file:{tmp}?mode=ro", uri=True)
         try:
-            rows = con.execute(
-                "SELECT name, value FROM moz_cookies "
-                "WHERE host LIKE '%grok.com%' OR host LIKE '%x.ai%'"
-            ).fetchall()
+            try:
+                rows = con.execute(
+                    "SELECT name, value, lastAccessed FROM moz_cookies "
+                    "WHERE host LIKE '%grok.com%' OR host LIKE '%x.ai%' "
+                    "ORDER BY lastAccessed ASC"
+                ).fetchall()
+            except sqlite3.OperationalError:
+                rows = [
+                    (name, value, 0)
+                    for name, value in con.execute(
+                        "SELECT name, value FROM moz_cookies "
+                        "WHERE host LIKE '%grok.com%' OR host LIKE '%x.ai%'"
+                    ).fetchall()
+                ]
         finally:
             con.close()
     except (OSError, sqlite3.Error):
@@ -73,9 +88,13 @@ def _read_cookie_header(db: Path) -> str:
         tmp.unlink(missing_ok=True)
         Path(str(tmp) + "-wal").unlink(missing_ok=True)
         Path(str(tmp) + "-shm").unlink(missing_ok=True)
-    if not rows:
+    picked: dict[str, str] = {}
+    for name, value, _accessed in rows:
+        if name and value:
+            picked[str(name)] = str(value)
+    if not picked:
         return ""
-    return "; ".join(f"{name}={value}" for name, value in rows)
+    return "; ".join(f"{name}={value}" for name, value in picked.items())
 
 
 def _cookie_header() -> str:
