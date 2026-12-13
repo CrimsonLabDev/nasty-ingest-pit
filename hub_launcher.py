@@ -32,7 +32,8 @@ PYTHON = sys.executable
 APP_NAME = "Nasty Ingest Pit"
 ICON_PATH = HERE / "icons" / "nasty-ingest-pit.png"
 
-# Cosmic / lewd night palette (Nasty Command Pit aligned)
+# Log stays on the near-black. Header and the action grid use the LewdMind
+# header plum (top #330e2d fading to #230a25). Pink is the title rose, darkened.
 C = {
     "bg": "#0d0514",
     "bg_deep": "#08030e",
@@ -42,19 +43,23 @@ C = {
     "border": "#3a1848",
     "text": "#f5e8f2",
     "text_muted": "#a88aaa",
-    "accent": "#ff2d95",
-    "accent_hot": "#e91e8c",
+    "accent": "#b4486c",
+    "accent_hot": "#a33d62",
     "sub": "#c4a0ff",
     "success": "#5dffb0",
     "warn": "#ffb3d9",
-    "scroll_thumb": "#ff2d95",
-    "scroll_thumb_hot": "#ff8ac4",
+    "scroll_thumb": "#a33d62",
+    "scroll_thumb_hot": "#b4486c",
     "scroll_track": "#3a1848",
+    "plum": "#230a25",
 }
+PLUM_TOP = (0x33, 0x0E, 0x2D)
+PLUM_FIELD = (0x23, 0x0A, 0x25)
+SUBTITLE = "X / Chat / GitHub  ·  cosmic vault pit  ·  ★ = auto-fetch  ·  no always-on watch"
 
 
 def style_vertical_scrollbar(sb: tk.Scrollbar) -> None:
-    """Hot-pink thumb on a visible track. Hover only brightens it."""
+    """Dark rose thumb on a visible track. Hover only lifts it a step."""
     sb.configure(
         bg=C["scroll_thumb"],
         activebackground=C["scroll_thumb_hot"],
@@ -66,25 +71,31 @@ def style_vertical_scrollbar(sb: tk.Scrollbar) -> None:
     )
 
 
-def render_title_glow(text: str) -> tk.PhotoImage:
-    """Bloom the title: purple haze, magenta mid-glow, hot-pink core."""
-    import base64
-    import io
+def _font(size: int, bold: bool = False):
+    from PIL import ImageFont
 
-    from PIL import Image, ImageDraw, ImageFilter, ImageFont
-
-    size = 30
-    font = None
-    for path in (
-        "/usr/share/fonts/truetype/lato/Lato-Black.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
-    ):
+    paths = (
+        (
+            "/usr/share/fonts/truetype/lato/Lato-Black.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        )
+        if bold
+        else (
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        )
+    )
+    for path in paths:
         if Path(path).is_file():
-            font = ImageFont.truetype(path, size)
-            break
-    if font is None:
-        font = ImageFont.load_default()
+            return ImageFont.truetype(path, size)
+    return ImageFont.load_default()
 
+
+def _title_rgba(text: str):
+    """Bloom the title on a transparent field. Letters stay #ff2d70."""
+    from PIL import Image, ImageDraw, ImageFilter
+
+    font = _font(30, bold=True)
     probe = ImageDraw.Draw(Image.new("L", (1, 1)))
     bbox = probe.textbbox((0, 0), text, font=font)
     tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
@@ -95,15 +106,14 @@ def render_title_glow(text: str) -> tk.PhotoImage:
     mask = Image.new("L", (width, height), 0)
     ImageDraw.Draw(mask).text(origin, text, font=font, fill=255)
 
-    def glow(radius: float, color: tuple[int, int, int], scale: float) -> Image.Image:
+    def glow(radius: float, color: tuple[int, int, int], scale: float):
         alpha = mask.filter(ImageFilter.GaussianBlur(radius))
         alpha = alpha.point(lambda p: min(255, int(p * scale)))
         layer = Image.new("RGBA", (width, height), (*color, 0))
         layer.putalpha(alpha)
         return layer
 
-    bg = tuple(int(C["bg"][i : i + 2], 16) for i in (1, 3, 5))
-    canvas = Image.new("RGBA", (width, height), (*bg, 255))
+    canvas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     for radius, color, scale in (
         (26, (120, 40, 210), 0.70),
         (16, (196, 40, 180), 0.75),
@@ -114,26 +124,66 @@ def render_title_glow(text: str) -> tk.PhotoImage:
 
     letters = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     ImageDraw.Draw(letters).text(origin, text, font=font, fill=(255, 45, 112, 255))
-    canvas = Image.alpha_composite(canvas, letters)
+    return Image.alpha_composite(canvas, letters)
+
+
+def _plum_gradient(width: int, height: int):
+    """LewdMind header wash: #330e2d down to the button field #230a25."""
+    from PIL import Image
+
+    column = Image.new("RGB", (1, height))
+    px = column.load()
+    span = max(height - 1, 1)
+    for y in range(height):
+        t = y / span
+        px[0, y] = tuple(int(PLUM_TOP[i] + (PLUM_FIELD[i] - PLUM_TOP[i]) * t) for i in range(3))
+    return column.resize((width, height))
+
+
+def build_header(width: int):
+    """Header bitmap. Gradient matches the LewdMind bar; title sits on it."""
+    from PIL import Image, ImageDraw
+
+    glow = _title_rgba(APP_NAME)
+    sub_font = _font(12, bold=False)
+    probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    sub_box = probe.textbbox((0, 0), SUBTITLE, font=sub_font)
+    sub_h = sub_box[3] - sub_box[1]
+    width = max(width, glow.width, 320)
+    height = 8 + glow.height + 4 + sub_h + 12
+    base = _plum_gradient(width, height).convert("RGBA")
+    base.paste(glow, ((width - glow.width) // 2, 8), glow)
+    draw = ImageDraw.Draw(base)
+    sub_w = sub_box[2] - sub_box[0]
+    sub_x = max(8, (width - sub_w) // 2)
+    sub_y = 8 + glow.height + 4 - sub_box[1]
+    draw.text((sub_x, sub_y), SUBTITLE, font=sub_font, fill=(196, 160, 255, 255))
+    draw.line((0, height - 1, width, height - 1), fill=(0x3A, 0x18, 0x48, 255))
+    return base.convert("RGB")
+
+
+def render_header(width: int) -> tk.PhotoImage:
+    import base64
+    import io
 
     buf = io.BytesIO()
-    canvas.convert("RGB").save(buf, format="PNG")
+    build_header(width).save(buf, format="PNG")
     return tk.PhotoImage(data=base64.b64encode(buf.getvalue()).decode("ascii"))
 
 
 # ★ marks a full auto-fetch. Labels name the action only.
 ACTIONS = [
-    ("★ Full X\nBookmarks\nSync", ["x_sync_bookmarks.py"], "#e91e8c"),
-    ("Unbookmark", ["x_sync_bookmarks.py", "--unbookmark-only"], "#9b1b5a"),
+    ("★ Full X\nBookmarks\nSync", ["x_sync_bookmarks.py"], "#a33d62"),
+    ("Unbookmark", ["x_sync_bookmarks.py", "--unbookmark-only"], "#8a3054"),
     ("★ Chat\nSessions", ["chat_sync_sessions.py"], "#7b4dff"),
     ("★ Project\nFiles", ["grok_project_files_sync.py"], "#a78bfa"),
     ("★ GitHub\nRepos + Stars", ["github_sync.py"], "#5c3d7a"),
     ("GitHub\nRepos", ["github_sync.py", "--repos"], "#4a3060"),
     ("GitHub\nStars", ["github_sync.py", "--stars"], "#6a4588"),
-    ("★ Sync All", ["hub_auto_sync.py"], "#ff2d95"),
+    ("★ Sync All", ["hub_auto_sync.py"], "#9a3458"),
     ("X Drop", ["x_bookmark.py", "--process-drop"], "#6b3fa0"),
     ("Chat Drop", ["chat_save.py", "--process-drop"], "#8b5cf6"),
-    ("X + Chat\nDrop", ["hub_process_all.py"], "#c42d7a"),
+    ("X + Chat\nDrop", ["hub_process_all.py"], "#8e3d5e"),
     ("Sessions\nOverview", ["export_all_sessions_canvas.py", "--lilith"], "#9d4edd"),
 ]
 ACTION_CELL = 136
@@ -262,7 +312,7 @@ class Launcher(tk.Tk):
             font=("Monospace", 9),
             bg=C["bg_deep"],
             fg=C["text"],
-            insertbackground=C["accent"],
+            insertbackground="#ff2d95",
             selectbackground=C["bg_active"],
             selectforeground=C["text"],
             relief="flat",
@@ -277,39 +327,45 @@ class Launcher(tk.Tk):
         # ============================================================
         # Top: header + scrollable buttons
         # ============================================================
-        top = tk.Frame(self, bg=C["bg"])
+        top = tk.Frame(self, bg=C["plum"])
         top.pack(side="top", fill="x")
 
-        try:
-            self._title_img = render_title_glow(APP_NAME)
-            tk.Label(
-                top,
-                image=self._title_img,
-                bg=C["bg"],
-                borderwidth=0,
-                highlightthickness=0,
-            ).pack(pady=(8, 0))
-        except Exception:
-            tk.Label(
-                top,
-                text=APP_NAME,
-                font=("Sans", 15, "bold"),
-                fg=C["accent"],
-                bg=C["bg"],
-            ).pack(pady=(12, 2))
-        tk.Label(
+        self._header_label = tk.Label(
             top,
-            text="X / Chat / GitHub  ·  cosmic vault pit  ·  ★ = auto-fetch  ·  no always-on watch",
-            font=("Sans", 9),
-            fg=C["sub"],
-            bg=C["bg"],
-        ).pack(pady=(0, 8))
+            bg=C["plum"],
+            borderwidth=0,
+            highlightthickness=0,
+        )
+        self._header_label.pack(fill="x")
+        self._header_width = 0
+        self._header_img = None
+
+        def _paint_header(event: tk.Event | None = None) -> None:
+            width = top.winfo_width() if event is None else event.width
+            if width < 2 or abs(width - self._header_width) < 2:
+                return
+            try:
+                image = render_header(width)
+            except Exception:
+                if self._header_img is None:
+                    self._header_label.configure(
+                        text=f"{APP_NAME}\n{SUBTITLE}",
+                        fg=C["text"],
+                        font=("Sans", 12, "bold"),
+                        justify="center",
+                    )
+                return
+            self._header_width = width
+            self._header_img = image
+            self._header_label.configure(image=image)
+
+        top.bind("<Configure>", _paint_header)
 
         # Square action grid. Wider window = more columns; narrower = more rows.
         btn_canvas = tk.Canvas(
             top,
             height=ACTION_CELL * 2 + 28,
-            bg=C["bg"],
+            bg=C["plum"],
             highlightthickness=0,
             borderwidth=0,
         )
@@ -319,7 +375,7 @@ class Launcher(tk.Tk):
             command=btn_canvas.yview,
         )
         style_vertical_scrollbar(btn_scroll)
-        btn_inner = tk.Frame(btn_canvas, bg=C["bg"])
+        btn_inner = tk.Frame(btn_canvas, bg=C["plum"])
         btn_win = btn_canvas.create_window((0, 0), window=btn_inner, anchor="nw")
         btn_canvas.configure(yscrollcommand=btn_scroll.set)
 
