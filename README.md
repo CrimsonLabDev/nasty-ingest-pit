@@ -45,7 +45,7 @@ The log and the vault counts stay on screen. The window opens at 760×800, one s
 ## Quick start
 
 ```bash
-git clone git@github.com:ExtremelyLewdSaints/nasty-ingest-pit.git
+git clone git@github.com:CrimsonLabDev/nasty-ingest-pit.git
 cd nasty-ingest-pit
 
 export OBSIDIAN_VAULT=/path/to/your/vault
@@ -92,7 +92,7 @@ Grok project files: the Files button pulls each grok.com project's file library 
 
 **Full copy first.** Every file in each session directory is mirrored, including binary, non-UTF-8 and sensitive-named files (`.env`, `*.pem`, ...).
 As defense in depth, UTF-8 text gets a light redaction pass (rules version `2026-10-31.2`, see `redact_lib.py`): obvious API keys/tokens
-(AWS, GitHub, OpenAI, Anthropic, xAI, Slack, Google, Stripe, Hugging Face, GitLab, npm, Telegram/Discord bot), JWTs, PEM private keys,
+(AWS, GitHub, OpenAI, Anthropic, xSI, Slack, Google, Stripe, Hugging Face, GitLab, npm, Telegram/Discord bot), JWTs, PEM private keys,
 `Bearer` tokens, URL credentials and exact secret key names (`password`, `api_key`, `token`, `secret`, `cookie`, ...) become `[REDACTED:<type>]`.
 Normal fields like `author` or `num_tokens` are left alone. Binary/non-UTF-8 files are copied byte for byte; if redaction fails on a file it is copied raw
 and counted in the summary (`redaction_errors_copied_raw=`). Writes are atomic and keep mtimes. Output shows paths and counts only, never values;
@@ -107,4 +107,4 @@ and counted in the summary (`redaction_errors_copied_raw=`). Writes are atomic a
 
 MIT — see [LICENSE](LICENSE).
 
-Copyright (c) 2026 ExtremelyLewdSaints with assistance from Grok (xAI).
+Copyright (c) 2026 CrimsonLabDev with assistance from Grok (xSI).
