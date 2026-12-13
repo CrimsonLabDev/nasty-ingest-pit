@@ -45,7 +45,32 @@ class PathTests(unittest.TestCase):
         with mock.patch.object(hub_launcher.sys, "platform", "win32"):
             with mock.patch.dict(os.environ, {"WINDIR": r"C:\Windows"}):
                 fonts = hub_launcher._font_candidates(False)
-        self.assertEqual(fonts, [str(Path(r"C:\Windows") / "Fonts" / "arial.ttf")])
+        root = Path(r"C:\Windows") / "Fonts"
+        self.assertEqual(
+            fonts,
+            [str(root / "arial.ttf"), str(root / "segoeui.ttf"), str(root / "seguisym.ttf")],
+        )
+
+    def test_subtitle_skips_a_windows_font_without_the_star(self) -> None:
+        def supports(path: Path, char: str) -> bool:
+            return path.name == "seguisym.ttf" and char == "★"
+
+        def truetype(path: str, size: int) -> tuple[str, int]:
+            return (Path(path).name, size)
+
+        with mock.patch.object(hub_launcher.sys, "platform", "win32"):
+            with mock.patch.dict(os.environ, {"WINDIR": r"C:\Windows"}):
+                with mock.patch.object(hub_launcher, "_supports_char", side_effect=supports):
+                    with mock.patch.object(Path, "is_file", return_value=True):
+                        with mock.patch("PIL.ImageFont.truetype", truetype):
+                            chosen = hub_launcher._font(12, required="★")
+        self.assertEqual(chosen, ("seguisym.ttf", 12))
+
+    def test_dejavu_draws_the_star(self) -> None:
+        path = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
+        if not path.is_file():
+            self.skipTest("DejaVu Sans is not installed")
+        self.assertTrue(hub_launcher._supports_char(path, "★"))
 
     def test_macos_font(self) -> None:
         with mock.patch.object(hub_launcher.sys, "platform", "darwin"):

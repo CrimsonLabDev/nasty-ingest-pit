@@ -77,9 +77,14 @@ def style_vertical_scrollbar(sb: tk.Scrollbar) -> None:
 def _font_candidates(bold: bool) -> list[str]:
     """Font files for this OS. Missing files are skipped."""
     if sys.platform == "win32":
-        windir = os.environ.get("WINDIR", r"C:\Windows")
-        name = "arialbd.ttf" if bold else "arial.ttf"
-        return [str(Path(windir) / "Fonts" / name)]
+        windir = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
+        # Arial does not contain ★. Segoe UI Symbol does, so the subtitle can use it.
+        names = ("arialbd.ttf", "segoeuib.ttf", "seguisym.ttf") if bold else (
+            "arial.ttf",
+            "segoeui.ttf",
+            "seguisym.ttf",
+        )
+        return [str(windir / name) for name in names]
     if sys.platform == "darwin":
         names = ("Arial Bold.ttf", "Arial.ttf") if bold else ("Arial.ttf",)
         folders = (
@@ -99,12 +104,31 @@ def _font_candidates(bold: bool) -> list[str]:
     ]
 
 
-def _font(size: int, bold: bool = False):
+def _supports_char(path: Path, char: str) -> bool:
+    """True when the file draws char. A missing glyph uses the same box every time."""
     from PIL import ImageFont
 
-    for path in _font_candidates(bold):
-        if Path(path).is_file():
-            return ImageFont.truetype(path, size)
+    try:
+        font = ImageFont.truetype(str(path), 32)
+    except OSError:
+        return False
+    ink = bytes(font.getmask(char))
+    if not ink or set(ink) == {0}:
+        return False
+    missing = bytes(font.getmask("\uffff"))
+    return ink != missing
+
+
+def _font(size: int, bold: bool = False, required: str = ""):
+    from PIL import ImageFont
+
+    for raw in _font_candidates(bold):
+        path = Path(raw)
+        if not path.is_file():
+            continue
+        if required and not _supports_char(path, required):
+            continue
+        return ImageFont.truetype(str(path), size)
     return ImageFont.load_default()
 
 
@@ -207,7 +231,7 @@ def build_header(width: int):
     text_w = glow.width - pad * 2
     text_h = glow.height - pad * 2
     aura = (mark.width - tile) // 2
-    sub_font = _font(12, bold=False)
+    sub_font = _font(12, bold=False, required="★")
     probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
     sub_box = probe.textbbox((0, 0), SUBTITLE, font=sub_font)
     sub_h = sub_box[3] - sub_box[1]
