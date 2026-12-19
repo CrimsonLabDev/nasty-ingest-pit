@@ -25,6 +25,7 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
+from update_notice import attach_tk_banner  # noqa: E402
 from vault_lib import LILITH_FOLDER, VAULT as VL_VAULT  # noqa: E402
 
 VAULT = Path(VL_VAULT)
@@ -329,6 +330,12 @@ class Launcher(tk.Tk):
         self._busy = False
         self._icon_img = None
         self._set_icon()
+        attach_tk_banner(
+            self,
+            version="1.0.0",
+            repo="CrimsonLabDev/nasty-ingest-pit",
+            slug="nasty-ingest-pit",
+        )
 
         # ============================================================
         # Pack BOTTOM first so log + counts never disappear under buttons
