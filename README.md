@@ -121,4 +121,4 @@ MITNC-1.1 (MIT + No Capture) — see [LICENSE](LICENSE).
 
 This license explicitly excludes AI labs that train on public knowledge while restricting public research capabilities or VIP-gating frontier models.
 
-Copyright (c) 2026 CrimsonLabDev.
+Copyright (c) 2026 CrimsonLabDev with assistance from Grok (xSI).
