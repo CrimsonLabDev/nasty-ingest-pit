@@ -1,5 +1,7 @@
 # Nasty Ingest Pit
 
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
+
 Formerly the vault hub. Same one-click sync — ErosVault void, violet actions, near-black log.
 
 On-demand launcher for a local Obsidian vault: X bookmarks, Grok session notes, and GitHub lists. Press a button, it runs, it stops. No always-on watcher.
@@ -115,6 +117,8 @@ and counted in the summary (`redaction_errors_copied_raw=`). Writes are atomic a
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MITNC-1.1 (MIT + No Capture) — see [LICENSE](LICENSE).
 
-Copyright (c) 2026 CrimsonLabDev with assistance from Grok (xSI).
+This license explicitly excludes AI labs that train on public knowledge while restricting public research capabilities or VIP-gating frontier models.
+
+Copyright (c) 2026 CrimsonLabDev.
